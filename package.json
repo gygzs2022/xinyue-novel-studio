@@ -1,0 +1,38 @@
+{
+  "name": "xinyue-novel-studio",
+  "version": "0.1.11",
+  "description": "馨月的小说工坊 —— AI 辅助长篇小说创作工具",
+  "author": "Vfeel studio",
+  "license": "SEE LICENSE IN LICENSE",
+  "main": "./out/main/index.js",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/run.mjs electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "node scripts/run.mjs electron-vite preview",
+    "build:win": "electron-builder --win zip",
+    "postinstall": "node scripts/postinstall.mjs",
+    "build:nsis": "electron-builder --win nsis",
+    "stage:pub": "node scripts/stage-pub.mjs",
+    "publish:gh": "node scripts/publish.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^44.7.0",
+    "electron-builder": "^26.15.3",
+    "electron-vite": "^5.0.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router-dom": "^7.18.4",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.0",
+    "zustand": "^5.0.15"
+  }
+}

@@ -1,0 +1,52 @@
+appId: com.xinyue.novelstudio
+productName: 馨月的小说工坊
+copyright: Copyright © 2026
+directories:
+  output: release
+  buildResources: build
+
+# 只打 out/ 与 package.json。没有运行时依赖，所以 node_modules 完全不进包。
+files:
+  - out/**/*
+  - package.json
+
+# 便携版只附一份使用说明；不再放 .cmd / .ps1 启动脚本——
+# 程序自己已经在主进程里关掉了 Chromium 沙箱（见 src/main/index.ts 顶部），
+# 双击 exe 与走脚本等价，而批处理/脚本文件恰是杀软最爱误报的那一类。
+extraFiles:
+  - from: build/使用说明.txt
+    to: 使用说明.txt
+  - from: build/安装.ps1
+    to: 安装.ps1
+  - from: build/安装.cmd
+    to: 安装.cmd
+  - from: build/启动-馨月的小说工坊.cmd
+    to: 启动-馨月的小说工坊.cmd
+
+asar: true
+compression: maximum
+npmRebuild: false
+
+win:
+  executableName: XinyueNovelStudio
+  icon: build/icon.ico
+  # 默认只打免安装 zip：NSIS 安装器在本机会因临时文件写入失败而中止，
+  # 而且未签名的 exe 会被 SmartScreen 拦截。改用 zip + 自带安装脚本。
+  target:
+    - target: zip
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  # 快捷方式由 build/installer.nsh 统一创建（要带 --no-sandbox）
+  createDesktopShortcut: false
+  createStartMenuShortcut: false
+  shortcutName: 馨月的小说工坊
+  include: build/installer.nsh
+  deleteAppDataOnUninstall: false
+  runAfterFinish: false
+  artifactName: ${productName}-安装包-${version}.${ext}

@@ -1,0 +1,37 @@
+node_modules/
+out/
+dist/
+release/
+*.log
+.vite/
+.DS_Store
+
+# 部分软件会在进程当前目录乱写文件（见 SPEC 第 18 节风险表）
+NVIDIA Corporation/
+%SystemDrive%/
+*.user.config
+sgim_punc.bin
+inputstat.dat
+share.config
+image.*.db
+*.local.stat
+install.log
+.tmp-profile-*/
+.fixtures/
+.tmp-test.*
+.electron-dev-data/
+.dev-data/
+docs/screenshots/*.tmp.png
+.installer-extract/
+.install-test/
+.pkg-data/
+build.log
+
+# 授权码签名私钥 —— 绝不能进版本库
+license-private.key
+license-*.key
+*.lic
+licenses.json
+
+.github-push.mjs
+.pub/
