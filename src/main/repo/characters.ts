@@ -28,6 +28,8 @@ export interface CharacterView {
   relations: CharacterRelation[]
   arc: string | null
   importance: number
+  /** 生死：active 在场 / dead 已死 / absent 已离场（硬规则审计用） */
+  lifeState: 'active' | 'dead' | 'absent'
   locked: boolean
   sortOrder: number
   updatedAt: string
@@ -50,6 +52,8 @@ export interface CharacterInput {
   appearance?: string | null
   goal?: string | null
   secret?: string | null
+  /** 生死：active 在场 / dead 已死 / absent 已离场。硬规则审计靠它判断「死人有没有出场」 */
+  lifeState?: 'active' | 'dead' | 'absent'
   relations?: CharacterRelation[]
   arc?: string | null
   importance?: number
@@ -93,6 +97,10 @@ function toCharacter(r: Row): CharacterView {
     relations: parseJson<CharacterRelation[]>(r.relations, []),
     arc: str(r, 'arc'),
     importance: int(r, 'importance', 3),
+    lifeState: (() => {
+      const v = str(r, 'life_state') ?? 'active'
+      return (v === 'dead' || v === 'absent' ? v : 'active') as 'active' | 'dead' | 'absent'
+    })(),
     locked: bool(r, 'locked'),
     sortOrder: int(r, 'sort_order'),
     updatedAt: str(r, 'updated_at') ?? '',
@@ -125,6 +133,9 @@ export function saveCharacter(input: CharacterInput): CharacterView {
     columns.push(column)
     values.push(trimOrNull(input[field as keyof CharacterInput] as string | null | undefined))
   }
+  const life = input.lifeState
+  columns.push('life_state')
+  values.push(life === 'dead' || life === 'absent' ? life : 'active')
 
   if (input.id) {
     const assignments = columns.filter((c) => c !== 'project_id').map((c) => c + ' = ?')

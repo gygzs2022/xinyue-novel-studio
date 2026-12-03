@@ -85,6 +85,8 @@ import * as genlog from './repo/genlog'
 import * as styleTargetRepo from './repo/styleTarget'
 import * as voiceRepo from './repo/voice'
 import * as materialRepo from './repo/materials'
+import * as hardRepo from './repo/hard'
+import * as namesRepo from './llm/names'
 import { activateLicense, deactivateLicense, getLicenseState } from './license/state'
 import { applyConsolidate, planConsolidate } from './llm/consolidate'
 import { mapTagsToPlatform } from './llm/tagmap'
@@ -905,6 +907,43 @@ function registerIpc(): void {
   )
   ipcMain.handle('notes:delete', (_event, id: number) => notesRepo.deleteNote(id))
   ipcMain.handle('notes:clearDone', (_event, chapterId: number) => notesRepo.clearDoneNotes(chapterId))
+
+  // ---------- 硬规则审计（纯代码，不花 token）----------
+  ipcMain.handle('hard:items', (_event, projectId: number) => hardRepo.listItems(projectId))
+  ipcMain.handle('hard:item:save', (_event, input: Parameters<typeof hardRepo.saveItem>[0]) =>
+    hardRepo.saveItem(input)
+  )
+  ipcMain.handle('hard:item:delete', (_event, id: number) => {
+    hardRepo.deleteItem(id)
+    return true
+  })
+  ipcMain.handle('hard:bounds', (_event, projectId: number) => hardRepo.listBounds(projectId))
+  ipcMain.handle('hard:bound:save', (_event, input: Parameters<typeof hardRepo.saveBound>[0]) =>
+    hardRepo.saveBound(input)
+  )
+  ipcMain.handle('hard:bound:delete', (_event, id: number) => {
+    hardRepo.deleteBound(id)
+    return true
+  })
+  ipcMain.handle('hard:life', (_event, characterId: number, state: string) => {
+    hardRepo.setLifeState(characterId, state)
+    return true
+  })
+  ipcMain.handle('hard:audit', (_event, chapterId: number) => hardRepo.auditChapter(chapterId))
+
+  // ---------- 取名器 ----------
+  ipcMain.handle('names:inventory', (_event, projectId: number) => namesRepo.namesInventory(projectId))
+  ipcMain.handle('names:kinds', () => namesRepo.NAME_KINDS)
+  ipcMain.handle(
+    'names:generate',
+    (_event, projectId: number, kind: string, count: number, extra: string) =>
+      namesRepo.generateNames(projectId, kind, count, extra ?? '', () => undefined)
+  )
+  ipcMain.handle(
+    'names:adopt',
+    (_event, projectId: number, kind: string, name: string, note: string) =>
+      namesRepo.adoptName(projectId, kind, name, note ?? '')
+  )
 
 }
 

@@ -89,7 +89,7 @@ function logGeneration(
     .run(projectId, role, modelRef, messages[0]?.content ?? '', messages[1]?.content ?? '', output, p, c, ms, status, error ?? null, nowIso())
 }
 
-async function runJson<T>(
+export async function runJson<T>(
   projectId: number,
   role: string,
   vars: Record<string, string>,

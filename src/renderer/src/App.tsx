@@ -164,7 +164,7 @@ export default function App() {
         <span className="text-[15px] text-[#a99bff]">◑</span>
         <span className="text-sm font-medium tracking-wide">馨月的小说工坊</span>
         <span className="rounded border border-[#2c323c] px-1.5 py-0.5 text-[10px] text-[#6d7686]">
-          v3.11 · 章序整理
+          v3.12 · 取名器与硬规则
         </span>
         <div className="flex-1" />
         {lic ? (

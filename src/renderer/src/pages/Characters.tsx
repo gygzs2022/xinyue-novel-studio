@@ -5,6 +5,7 @@ import { AiOptimizeButton } from '../components/AiOptimize'
 import { useProject } from './ProjectLayout'
 import { PipelineNav } from '../components/PipelineNav'
 import { usePageGenerate } from '../components/usePageGenerate'
+import { NameForgeDialog } from '../components/NameForgeDialog'
 
 const ROLE_TYPES = [
   { value: 'protagonist', label: '主角' },
@@ -27,6 +28,7 @@ export default function CharactersPage() {
   const [aliasesText, setAliasesText] = useState('')
   const [filter, setFilter] = useState<string>('all')
   const [msg, setMsg] = useState('')
+  const [forgeOpen, setForgeOpen] = useState(false)
 
   const flash = (t: string): void => {
     setMsg(t)
@@ -138,6 +140,9 @@ export default function CharactersPage() {
           </Select>
           <div className="flex-1" />
           {msg ? <span className="text-[11px] text-[#7fca9b]">{msg}</span> : null}
+          <Button variant="ghost" onClick={() => setForgeOpen(true)}>
+            ✦ 取名
+          </Button>
           <Button variant="ghost" onClick={() => open(null)}>
             ＋
           </Button>
@@ -244,6 +249,18 @@ export default function CharactersPage() {
               </Field>
               <Field label="状态" hint="存活 / 死亡 / 失踪 / 潜伏…">
                 <Input value={draft.status ?? ''} onChange={(e) => setDraft({ ...draft, status: e.target.value })} />
+              </Field>
+              <Field label="生死" hint="标了「已死亡」，硬规则审计会盯着后面每一章有没有让他出场">
+                <Select
+                  value={draft.lifeState ?? 'active'}
+                  onChange={(e) =>
+                    setDraft({ ...draft, lifeState: e.target.value as 'active' | 'dead' | 'absent' })
+                  }
+                >
+                  <option value="active">在场</option>
+                  <option value="dead">已死亡</option>
+                  <option value="absent">已离场</option>
+                </Select>
               </Field>
               <Field
                 label="外貌"
@@ -360,6 +377,16 @@ export default function CharactersPage() {
         )}
       </div>
       </div>
+
+      {forgeOpen ? (
+        <NameForgeDialog
+          projectId={projectId}
+          onAdopted={async (r, kind) => {
+            if (r.store === 'character' || kind === 'person') await load()
+          }}
+          onClose={() => setForgeOpen(false)}
+        />
+      ) : null}
 
       {project ? (
         <PipelineNav

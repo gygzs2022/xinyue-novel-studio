@@ -39,6 +39,7 @@ export const ROLES: RoleDef[] = [
   { key: 'review_editor', label: '编辑评审', group: '评审', desc: '按平台编辑标准审稿' },
   { key: 'review_assistant', label: '写作助手', group: '评审', desc: '技法层面评判' },
   { key: 'review_consistency', label: '一致性审查', group: '评审', desc: '对照设定与前文找矛盾' },
+  { key: 'name_forge', label: '取名器', group: '辅助', desc: '按本书题材与世界观的语感，批量出人名/地名/势力/功法/宝物，且不跟已有名字撞' },
   { key: 'outline_reverse', label: '旧书反推大纲', group: '辅助', desc: '从已写成的正文归纳分卷与每章一句话，只归纳不创作' },
 ]
 

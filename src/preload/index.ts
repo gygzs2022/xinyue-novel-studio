@@ -16,6 +16,84 @@ export interface ChapterNote {
   updatedAt: string
 }
 
+export interface ItemView {
+  id: number
+  projectId: number
+  name: string
+  owner: string | null
+  state: 'held' | 'consumed' | 'lost' | 'destroyed'
+  note: string | null
+  chapterNo: number | null
+  updatedAt: string
+}
+
+export interface BoundView {
+  id: number
+  projectId: number
+  character: string
+  fact: string
+  state: 'known' | 'unknown'
+  note: string | null
+  updatedAt: string
+}
+
+export interface HardAuditIssue {
+  code: 'dead_character' | 'resource_use' | 'knowledge_leak'
+  severity: 'high' | 'mid'
+  message: string
+  excerpt: string
+  index: number
+}
+
+export interface AuditReport {
+  chapterId: number
+  chapterTitle: string
+  issues: HardAuditIssue[]
+  stats: {
+    characters: number
+    deadOrAbsent: number
+    items: number
+    offBook: number
+    bounds: number
+    unknown: number
+    words: number
+  }
+}
+
+export interface NameKindDef {
+  key: string
+  label: string
+  store: 'character' | 'setting'
+  category?: string
+  hint: string
+}
+
+export interface NameInventory {
+  counts: Record<string, number>
+  total: number
+  personMax: number
+  totalMax: number
+  categoryIds: Record<string, number | null>
+}
+
+export interface NameCandidate {
+  name: string
+  note: string
+}
+
+export interface NameResult {
+  kind: string
+  candidates: NameCandidate[]
+  dropped: number
+  raw: string
+}
+
+export interface AdoptResult {
+  store: 'character' | 'setting'
+  id: number
+  category: string | null
+}
+
 export interface AppInfo {
   name: string
   version: string
@@ -266,6 +344,7 @@ export interface CharacterView {
   relations: CharacterRelation[]
   arc: string | null
   importance: number
+  lifeState: 'active' | 'dead' | 'absent'
   locked: boolean
   sortOrder: number
   updatedAt: string
@@ -288,6 +367,7 @@ export interface CharacterInput {
   appearance?: string | null
   goal?: string | null
   secret?: string | null
+  lifeState?: 'active' | 'dead' | 'absent'
   relations?: CharacterRelation[]
   arc?: string | null
   importance?: number
@@ -1679,6 +1759,40 @@ const api = {
     ipcRenderer.invoke('notes:update', id, patch),
   notesDelete: (id: number): Promise<boolean> => ipcRenderer.invoke('notes:delete', id),
   notesClearDone: (chapterId: number): Promise<number> => ipcRenderer.invoke('notes:clearDone', chapterId),
+
+  // ---- 硬规则审计（纯代码）----
+  hardItems: (projectId: number): Promise<ItemView[]> => ipcRenderer.invoke('hard:items', projectId),
+  hardItemSave: (input: {
+    id?: number
+    projectId: number
+    name: string
+    owner?: string | null
+    state?: string
+    note?: string | null
+    chapterNo?: number | null
+  }): Promise<ItemView> => ipcRenderer.invoke('hard:item:save', input),
+  hardItemDelete: (id: number): Promise<boolean> => ipcRenderer.invoke('hard:item:delete', id),
+  hardBounds: (projectId: number): Promise<BoundView[]> => ipcRenderer.invoke('hard:bounds', projectId),
+  hardBoundSave: (input: {
+    id?: number
+    projectId: number
+    character: string
+    fact: string
+    state?: string
+    note?: string | null
+  }): Promise<BoundView> => ipcRenderer.invoke('hard:bound:save', input),
+  hardBoundDelete: (id: number): Promise<boolean> => ipcRenderer.invoke('hard:bound:delete', id),
+  hardLife: (characterId: number, state: 'active' | 'dead' | 'absent'): Promise<boolean> =>
+    ipcRenderer.invoke('hard:life', characterId, state),
+  hardAudit: (chapterId: number): Promise<AuditReport> => ipcRenderer.invoke('hard:audit', chapterId),
+
+  // ---- 取名器 ----
+  namesInventory: (projectId: number): Promise<NameInventory> => ipcRenderer.invoke('names:inventory', projectId),
+  namesKinds: (): Promise<NameKindDef[]> => ipcRenderer.invoke('names:kinds'),
+  namesGenerate: (projectId: number, kind: string, count: number, extra: string): Promise<NameResult> =>
+    ipcRenderer.invoke('names:generate', projectId, kind, count, extra),
+  namesAdopt: (projectId: number, kind: string, name: string, note: string): Promise<AdoptResult> =>
+    ipcRenderer.invoke('names:adopt', projectId, kind, name, note),
 
   // ---- 模型调用 ----
   chat: (messages: ChatMessage[], opts?: ChatOptions): Promise<ChatResult> =>

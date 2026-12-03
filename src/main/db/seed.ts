@@ -5,7 +5,7 @@ import { DEFAULT_PROMPTS } from '../llm/defaultPrompts'
 import { seedPlatforms } from '../repo/platform'
 
 /** 提示词模板版本号。改动 DEFAULT_PROMPTS 时必须 +1，否则老库不会刷新。 */
-export const PROMPT_SEED_VERSION = 31
+export const PROMPT_SEED_VERSION = 32
 
 export interface SeedResult {
   inserted: number

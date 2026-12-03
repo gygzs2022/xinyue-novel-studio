@@ -600,6 +600,40 @@ UPDATE chapters SET season_id = NULL WHERE season_id IS NOT NULL AND season_id N
 UPDATE chapters SET volume_id = NULL WHERE volume_id IS NOT NULL AND volume_id NOT IN (SELECT id FROM volumes);
 `;
 
+
+export const M020 = `
+-- 硬规则审计（零 token）需要的三张底账：
+-- 1) 角色生死：以前只有 status 一段自由文本，代码没法判断「已死」。
+-- 2) 资源账本：东西什么时候得到、什么时候用掉，得能查，否则正文里会出现已经烧掉的符。
+-- 3) 信息边界：谁在第几章之前不该知道什么，是穿帮投诉最多的一类。
+ALTER TABLE characters ADD COLUMN life_state TEXT NOT NULL DEFAULT 'active';
+
+CREATE TABLE item_ledger (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  owner TEXT,
+  state TEXT NOT NULL DEFAULT 'held',
+  note TEXT,
+  chapter_no INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_item_ledger_project ON item_ledger (project_id);
+
+CREATE TABLE knowledge_bounds (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  character_name TEXT NOT NULL,
+  fact TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'unknown',
+  note TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_knowledge_bounds_project ON knowledge_bounds (project_id);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: 'settings_and_models', sql: M001 },
   { version: 2, name: 'platform_projects_setting', sql: M002 },
@@ -627,4 +661,5 @@ export const MIGRATIONS: Migration[] = [
     },
   },
   { version: 19, name: 'orphan_chapter_repair', sql: M019 },
+  { version: 20, name: 'hard_audit_ledgers', sql: M020 },
 ]

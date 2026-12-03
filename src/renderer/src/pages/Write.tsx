@@ -20,6 +20,7 @@ import { StylePanel } from '../components/StylePanel'
 import { AuditDialog } from '../components/AuditDialog'
 import { MaterialDialog } from '../components/MaterialDialog'
 import CompareDialog from '../components/CompareDialog'
+import { HardAuditDialog } from '../components/HardAuditDialog'
 import { REVIEW_ROLE_KEYS } from '../../../shared/roles'
 import { auditDraft } from '../../../shared/draftAudit'
 import type { PlatformTaste } from '../../../shared/platformTaste'
@@ -108,6 +109,7 @@ export default function WritePage() {
   const [noteSel, setNoteSel] = useState<{ start: number; end: number } | null>(null)
   const [noteBusy, setNoteBusy] = useState(false)
   const [compareOpen, setCompareOpen] = useState(false)
+  const [hardOpen, setHardOpen] = useState(false)
   /** 写章这一环现在用的是哪个模型、合不合适 —— 不合适就在页面顶部给一句人话 + 一键换 */
   const [modelNote, setModelNote] = useState<{
     using: string
@@ -366,7 +368,18 @@ export default function WritePage() {
         // 阈值定在 2 处硬伤 —— 只有 1 处的话提示一下就行，打断作者会更烦。
         const check = auditDraft(finalText, taste)
         const hard = check.findings.filter((f) => f.level === 'bad').length
-        if (hard >= 2) {
+        // 硬规则审计也顺手跑一遍：它只跟账本比对（死没死 / 用没用掉 / 知不知道），
+        // 0 token、毫秒级。账本是空的就不会报，所以不看阈值，有就推给作者。
+        const hardReport = await window.xinyue?.hardAudit(activeId)
+        const hardCount = hardReport?.issues.length ?? 0
+        if (hardCount > 0) {
+          setHardOpen(true)
+          setError(
+            '这一章写完了，但硬规则审计有 ' +
+              hardCount +
+              ' 处对不上账的地方（死亡角色出场 / 已用尽的资源又出现 / 越过了信息边界）。单子已经打开，改完再定稿。'
+          )
+        } else if (hard >= 2) {
           setAuditOpen(true)
           setError(
             '这一章写完了，但本地体检有 ' +
@@ -992,6 +1005,14 @@ export default function WritePage() {
               title="本地体检：开头禁忌、AI 腔词句、四字格堆砌、「的」字密度、对话占比、章末钩子。不花 token，点问题能跳过去"
             >
               本地体检
+            </Button>
+
+            <Button
+              onClick={() => setHardOpen(true)}
+              disabled={activeId == null || content.replace(/\s/g, '').length < 200}
+              title="硬规则审计：死了的人有没有出场、用掉的东西有没有再用、不该知道的事有没有说出口。纯本地比对，不花 token"
+            >
+              硬规则
             </Button>
 
             <span className="mx-1 h-4 w-px bg-[#2c323c]" />
@@ -1729,6 +1750,10 @@ export default function WritePage() {
           ) : null}
         </div>
       </div>
+
+      {hardOpen && activeId != null ? (
+        <HardAuditDialog chapterId={activeId} projectId={projectId} onClose={() => setHardOpen(false)} />
+      ) : null}
 
       <CompareDialog
         open={compareOpen}
