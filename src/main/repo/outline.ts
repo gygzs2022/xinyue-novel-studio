@@ -1,6 +1,6 @@
 import { getDb, nowIso, type Row } from '../db'
 import { int, requireText, str, trimOrNull } from './util'
-import { renumberProjectChapters } from '../db/renumber'
+import { normalizeProjectChapters, renumberProjectChapters } from '../db/renumber'
 
 export interface ChapterView {
   id: number
@@ -198,58 +198,63 @@ export function distributeLooseChapters(projectId: number): { moved: number; per
 }
 
 /**
- * 整理章序：按「卷序 → 卷内季序 → 章在季内的原序」重排全书的 sort_order，然后重新编号。
- * 为什么需要它：卷纲是一卷一卷生成的，新卷的章节被追加到全书末尾，卷内的季节也可能是后来补的，
- * 于是章节的物理顺序和它在卷/季里的位置完全脱节（卷一的第一章排在全书第 1502 位）。
- * 只动 sort_order 和章号，不动正文、不动归属；返回实际移动了多少章。
+ * 整理章序：按「卷序 → 卷内季序 → 章原序」重排 sort_order 并重新编号。
+ * 逻辑已经收进 renumber.ts（保存章纲、追加章节时也会自动跑），这里保留入口给「整理章序」按钮用。
  */
 export function normalizeChapterOrder(projectId: number): { total: number; moved: number } {
-  const db = getDb()
-  const vols = db
-    .prepare('SELECT id, sort_order FROM volumes WHERE project_id = ?')
-    .all(projectId) as Row[]
-  const volOrder = new Map<number, number>()
-  for (const v of vols) volOrder.set(int(v, 'id'), int(v, 'sort_order'))
-
-  const seasons = db
-    .prepare('SELECT id, volume_id, sort_order FROM seasons WHERE project_id = ?')
-    .all(projectId) as Row[]
-  const seasonOrder = new Map<number, number>()
-  const seasonVol = new Map<number, number | null>()
-  for (const s of seasons) {
-    seasonOrder.set(int(s, 'id'), int(s, 'sort_order'))
-    seasonVol.set(int(s, 'id'), s.volume_id == null ? null : int(s, 'volume_id'))
-  }
-
-  const rows = db
-    .prepare('SELECT id, volume_id, season_id, sort_order FROM chapters WHERE project_id = ?')
-    .all(projectId) as Row[]
-  const keyed = rows.map((r) => {
-    const seasonId = r.season_id == null ? null : int(r, 'season_id')
-    const volId = r.volume_id == null ? null : int(r, 'volume_id')
-    const effVol = volId ?? (seasonId != null ? seasonVol.get(seasonId) ?? null : null)
-    return {
-      id: int(r, 'id'),
-      sortOrder: int(r, 'sort_order'),
-      k1: effVol == null ? 9999 : volOrder.get(effVol) ?? 9998,
-      k2: seasonId == null ? 9999 : seasonOrder.get(seasonId) ?? 9998,
-    }
-  })
-  keyed.sort((a, b) => a.k1 - b.k1 || a.k2 - b.k2 || a.sortOrder - b.sortOrder || a.id - b.id)
-  let moved = 0
-  const upd = db.prepare('UPDATE chapters SET sort_order = ? WHERE id = ?')
-  keyed.forEach((c, i) => {
-    if (c.sortOrder !== i) moved += 1
-    upd.run(i, c.id)
-  })
-  renumberProjectChapters(db, projectId)
-  return { total: keyed.length, moved }
+  const r = normalizeProjectChapters(getDb(), projectId)
+  return { total: r.total, moved: r.moved }
 }
 
 export function deleteChapter(id: number): void {
   const row = getDb().prepare('SELECT project_id FROM chapters WHERE id = ?').get(id) as Row | undefined
   getDb().prepare('DELETE FROM chapters WHERE id = ?').run(id)
   if (row) renumberProjectChapters(getDb(), int(row, 'project_id'))
+}
+
+export interface PurgeResult {
+  removed: number
+  /** 因为有正文/章纲/复盘记录而被留下的章数 */
+  kept: number
+}
+
+/**
+ * 清理「未分卷」里的历史残章：只删**没有正文、没有章纲、没有复盘**的，
+ * 有正文的一律留着（那是作者真正写过的字，删掉是无法挽回的）。
+ * 这些残章的来历是反复重新生成卷纲：旧卷名对不上新卷纲，章节就被解绑堆在未分卷里。
+ */
+export function purgeLooseChapters(projectId: number): PurgeResult {
+  const db = getDb()
+  const rows = db
+    .prepare(
+      `SELECT c.id,
+         length(coalesce(c.content, '')) AS len,
+         (SELECT COUNT(*) FROM chapter_plans p WHERE p.chapter_id = c.id) AS plans,
+         (SELECT COUNT(*) FROM chapter_recaps r WHERE r.chapter_id = c.id) AS recaps
+       FROM chapters c
+       WHERE c.project_id = ? AND c.volume_id IS NULL AND c.season_id IS NULL`
+    )
+    .all(projectId) as Row[]
+  const doomed = rows
+    .filter((r) => int(r, 'len') === 0 && int(r, 'plans') === 0 && int(r, 'recaps') === 0)
+    .map((r) => int(r, 'id'))
+  if (!doomed.length) return { removed: 0, kept: rows.length }
+  db.exec('BEGIN')
+  try {
+    for (const id of doomed) {
+      db.prepare('DELETE FROM chapter_plans WHERE chapter_id = ?').run(id)
+      db.prepare('DELETE FROM chapter_constraints WHERE chapter_id = ?').run(id)
+      db.prepare('DELETE FROM chapter_notes WHERE chapter_id = ?').run(id)
+      db.prepare('DELETE FROM chapter_materials WHERE chapter_id = ?').run(id)
+      db.prepare('DELETE FROM chapters WHERE id = ?').run(id)
+    }
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+  normalizeProjectChapters(db, projectId)
+  return { removed: doomed.length, kept: rows.length - doomed.length }
 }
 
 export interface GeneratedOutline {

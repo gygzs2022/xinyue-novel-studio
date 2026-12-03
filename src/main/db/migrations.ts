@@ -1,6 +1,6 @@
 // 数据库迁移定义。每条迁移只追加、不修改，版本号只增不减。
 // 使用 Electron 内置的 node:sqlite，无需任何原生模块。
-import { renumberAllProjects } from './renumber'
+import { normalizeAllProjects, renumberAllProjects } from './renumber'
 
 export interface Migration {
   version: number
@@ -634,6 +634,13 @@ CREATE TABLE knowledge_bounds (
 CREATE INDEX idx_knowledge_bounds_project ON knowledge_bounds (project_id);
 `;
 
+export const M021 = `
+-- 章序与章号对齐（数据修复，逻辑在 run 里）。
+-- 卷纲是一卷一卷生成的，新卷的章节被追加到全书末尾，而未分卷的旧章节正排在前面，
+-- 于是卷一的第一章拿到「第一千五百零二章」这种章号。这里按「卷序 → 季序 → 章原序」
+-- 重排 sort_order（未分卷一律排最后）并重排章号；不动正文、不动归属。
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, name: 'settings_and_models', sql: M001 },
   { version: 2, name: 'platform_projects_setting', sql: M002 },
@@ -662,4 +669,12 @@ export const MIGRATIONS: Migration[] = [
   },
   { version: 19, name: 'orphan_chapter_repair', sql: M019 },
   { version: 20, name: 'hard_audit_ledgers', sql: M020 },
+  {
+    version: 21,
+    name: 'chapter_order_canonical',
+    sql: M021,
+    run: (db) => {
+      normalizeAllProjects(db)
+    },
+  },
 ]

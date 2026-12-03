@@ -364,6 +364,7 @@ function registerIpc(): void {
   ipcMain.handle('outline:list', (_event, projectId: number) => outline.listOutline(projectId))
   ipcMain.handle('outline:distributeLoose', (_event, projectId: number) => outline.distributeLooseChapters(projectId))
   ipcMain.handle('outline:normalizeOrder', (_event, projectId: number) => outline.normalizeChapterOrder(projectId))
+  ipcMain.handle('outline:purgeLoose', (_event, projectId: number) => outline.purgeLooseChapters(projectId))
   ipcMain.handle('outline:volume:save', (_event, input: outline.VolumeInput) => outline.saveVolume(input))
   ipcMain.handle('outline:volume:delete', (_event, id: number) => {
     outline.deleteVolume(id)

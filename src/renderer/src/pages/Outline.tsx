@@ -171,6 +171,29 @@ export default function OutlinePage() {
     }
   }
 
+  const doPurgeLoose = async (): Promise<void> => {
+    if (!projectId) return
+    const n = outline.loose.length
+    const ok = window.confirm(
+      '清理「未分卷」里的历史残章：共 ' + n + ' 章。\n\n' +
+        '只删没有正文、没有章纲、没有复盘记录的（这些是反复重新生成卷纲留下的旧条目）；\n' +
+        '写过字的、有章纲的、有复盘的一律保留。删掉的章无法恢复。\n\n' +
+        '确定要清理吗？'
+    )
+    if (!ok) return
+    setError('')
+    setBusy(true)
+    try {
+      const r = await window.xinyue?.outlinePurgeLoose(projectId)
+      await load()
+      if (r) flash('已清理 ' + r.removed + ' 章残章，保留 ' + r.kept + ' 章（有正文或有记录）')
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const doRecommend = async (): Promise<void> => {
     const requestId = 'rec-' + Date.now()
     reqRef.current = requestId
@@ -606,6 +629,9 @@ export default function OutlinePage() {
                 </Button>
                 <Button onClick={() => void moveAllLoose()} disabled={!activeVolume}>
                   全部并入当前卷
+                </Button>
+                <Button variant="ghost" onClick={() => void doPurgeLoose()} disabled={busy}>
+                  清理残章
                 </Button>
               </>
             ) : (

@@ -1427,6 +1427,8 @@ const api = {
     ipcRenderer.invoke('outline:distributeLoose', projectId),
   outlineNormalizeOrder: (projectId: number): Promise<{ total: number; moved: number }> =>
     ipcRenderer.invoke('outline:normalizeOrder', projectId),
+  outlinePurgeLoose: (projectId: number): Promise<{ removed: number; kept: number }> =>
+    ipcRenderer.invoke('outline:purgeLoose', projectId),
   volumeSave: (input: VolumeInput): Promise<VolumeView> =>
     ipcRenderer.invoke('outline:volume:save', input),
   volumeDelete: (id: number): Promise<boolean> => ipcRenderer.invoke('outline:volume:delete', id),
